@@ -3,6 +3,11 @@
 // These examples describe proposed experiments. A published result belongs to
 // its own case, independently of any synthetic timeline used for illustration.
 const cases = {
+  // Add story, test, checks and results when this case is ready.
+  'catalog-retries': {
+    scenario: 'Open Library',
+    title: 'Does a request take effect at most once, even after retries?'
+  },
   'team-size': {
     scenario: 'Open Library',
     title: 'One catalog editor or five specialists?',
@@ -26,6 +31,7 @@ const cases = {
     ]
   },
   coordination: {
+    sampleTrace: 'research',
     scenario: 'Scientific Research',
     title: 'A reviewer asks for a rerun. Who picks it up?',
     story: 'A reviewer asks the lab to repeat a study. Both the analyst and the engineer see the request. They share a limited number of compute slots.',
@@ -112,7 +118,7 @@ const cases = {
       'Does the old link take readers to the right page?',
       'How many reads and retries does each schedule require?'
     ],
-    sampleTrace: true
+    sampleTrace: 'library'
   },
   uncertainty: {
     scenario: 'Open Library',
@@ -126,6 +132,7 @@ const cases = {
     ]
   },
   duplicates: {
+    sampleTrace: 'retail',
     scenario: 'Retail Operations',
     title: 'Two tickets for one refund',
     story: 'A customer submits a return request twice. Two support agents pick up separate tickets for the same order and items.',
@@ -144,18 +151,26 @@ if (!Object.hasOwn(cases, id)) {
   get('case-missing').hidden = false;
 } else {
   const example = cases[id];
-  document.title = example.title + ' · TruLab';
+  document.title = example.title + ' · TruAgent';
   get('scenario-name').textContent = example.scenario;
   get('case-title').textContent = example.title;
-  get('case-story').textContent = example.story;
-  get('case-test').textContent = example.test;
-  for (const check of example.checks) {
+  get('case-story').textContent = example.story || 'Case study in preparation.';
+  for (const field of ['test', 'checks', 'results']) {
+    const content = example[field];
+    if (!content || !content.length) get('case-' + field).closest('section').hidden = true;
+  }
+  get('case-test').textContent = example.test || '';
+  for (const check of example.checks || []) {
     const li = document.createElement('li');
     li.textContent = check;
     get('case-checks').append(li);
   }
   if (example.results) get('case-results').textContent = example.results;
-  get('case-trace').hidden = !example.sampleTrace;
+  if (example.sampleTrace) {
+    get('trace-link').hidden = false;
+    get('case-trace').hidden = false;
+    get('case-trace').dataset.example = example.sampleTrace;
+  }
   const diagrams = {
     'Open Library': 'scenario-openlibrary.svg',
     'Retail Operations': 'scenario-tau-retail.svg',

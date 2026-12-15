@@ -1,7 +1,7 @@
 'use strict';
 // Keep shared links to the original section working.
 if (['#case', '#questions'].includes(location.hash)) location.replace('#exploration');
-if (location.hash === '#scenarios') location.replace('#traces');
+if (location.hash === '#traces') location.replace('case.html?id=concurrent-edits#case-trace');
 const sections = [...document.querySelectorAll('.landing section')];
 const navLinks = document.querySelectorAll('nav a[href^="#"]');
 const header = document.querySelector('header');

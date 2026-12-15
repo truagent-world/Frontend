@@ -1,5 +1,7 @@
-// The landing page and the run viewer use the same events and context matching.
+// The case page and the run viewer use the same events and context matching.
 (function showExamples() {
+  const trace = document.querySelector('#case-trace[data-example]');
+  if (!trace) return;
   const timeline = document.querySelector('#timeline');
   const info = document.querySelector('#event-info');
   const make = (tag, cls, text) => {
@@ -16,7 +18,6 @@
   };
 
   const frame = timeline.parentElement;
-  const choices = document.querySelectorAll('.trace-choices button');
   let current;
   let resetSelection;
   let drawLinks;
@@ -25,14 +26,13 @@
   });
   new ResizeObserver(() => drawLinks?.()).observe(timeline);
 
-  async function load(choice) {
+  async function load() {
     current?.abort();
     const request = current = new AbortController();
-    for (const option of choices) option.setAttribute('aria-pressed', String(option === choice));
     frame.setAttribute('aria-busy', 'true');
-    frame.setAttribute('aria-label', choice.textContent + ' example timeline');
+    frame.setAttribute('aria-label', document.getElementById('scenario-name').textContent + ' example timeline');
     try {
-      const response = await fetch('viewer/examples/' + choice.dataset.example + '.json', {signal:request.signal});
+      const response = await fetch('viewer/examples/' + trace.dataset.example + '.json', {signal:request.signal});
       if (!response.ok) throw Error('Trace unavailable');
       const example = await response.json();
       const graph = await MessageLinks.extractMessageLinks(example.events);
@@ -44,7 +44,7 @@
       console.error(error);
       resetSelection = drawLinks = null;
       timeline.textContent = 'Could not load this example. ';
-      timeline.append(button('back-to-analysis', 'Try again', () => load(choice)));
+      timeline.append(button('back-to-analysis', 'Try again', () => load()));
       info.replaceChildren();
     } finally {
       if (request === current) frame.removeAttribute('aria-busy');
@@ -207,8 +207,5 @@
     choose(null);
   }
 
-  for (const choice of choices) choice.addEventListener('click', () => {
-    if (choice.getAttribute('aria-pressed') !== 'true') load(choice);
-  });
-  load(choices[0]);
+  load();
 })();
