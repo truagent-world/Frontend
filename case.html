@@ -39,22 +39,25 @@
     <article id="example" hidden>
       <p id="scenario-name"></p>
       <h1 id="case-title"></h1>
-      <p id="case-story"></p>
-      <section>
-        <h2>What to test</h2>
-        <p id="case-test"></p>
-      </section>
-      <section>
-        <h2>What to check</h2>
-        <ul id="case-checks"></ul>
-      </section>
-      <section>
-        <h2>Results</h2>
-        <p id="case-results">Results pending</p>
-      </section>
+      <div id="case-content">
+        <p id="case-story"></p>
+        <section>
+          <h2>What to test</h2>
+          <p id="case-test"></p>
+        </section>
+        <section>
+          <h2>What to check</h2>
+          <ul id="case-checks"></ul>
+        </section>
+        <section>
+          <h2>Results</h2>
+          <p id="case-results">Results pending</p>
+        </section>
+      </div>
       <div class="actions">
         <a id="trace-link" class="primary" href="#case-trace" hidden>Explore the sample trace</a>
-        <a id="case-scenario">Scenario diagram</a>
+        <a id="case-template" hidden>Open scenario template</a>
+        <a id="case-scenario" hidden>Scenario diagram</a>
       </div>
     </article>
     <p id="case-missing" hidden>This case is unavailable. Choose another question to see an example.</p>
@@ -68,6 +71,7 @@
       </div>
     </section>
   </main>
+  <script src="builder/openlibrary-reports.js"></script>
   <script src="builder/cases.js"></script>
   <script src="builder/scenario-preview.js"></script>
   <script src="viewer/trace-model.js"></script>

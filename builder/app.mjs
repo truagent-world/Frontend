@@ -4,6 +4,7 @@ import {runPanel, mountRun} from './run.mjs';
 import {draftFromBundle, commitCustomCodeMerge} from './bundle.mjs';
 import {buildCurrentCustomCodePy, clearCustomCode, renderCustomCodeTemplate, parseCustomCode, detectCustomCodeConflicts} from './custom-code.mjs';
 import {renderCodePanel} from './code-view.mjs';
+import * as templatesUI from './openlibrary-templates.mjs';
 import {
   uid, emptyDraft, validate, buildManifest, buildPackageBytes, bytesToBase64, unzipEntries,
   allAgents, noAgents, selectors, eventTasks, isAgentEvent, agentName, taskAssignmentLabel,
@@ -26,6 +27,8 @@ const adhocLabels = {off: 'Disabled', shared_peers: 'Shared Peers Only', any: 'A
 let draft = emptyDraft();
 let uploads = new Map();
 let presetAssets = new Map();
+let caseTemplate = null;
+const fromLibrary = location.hash === '#open-library';
 let catalog = true;
 let step = 0;
 let editing = null;
@@ -35,7 +38,7 @@ let backendLive = null;
 // the packaged Open Library card is shown so a static preview still works.
 let catalogScenarios = null;
 let catalogQuery = '';
-let expandedScenario = null;
+let expandedScenario = fromLibrary ? 'openlibrary_sampled' : null;
 const collapsedMatches = new Set();
 let saveNotice = '';
 let saveWarnings = [];
@@ -87,6 +90,14 @@ const slugFromTitle = value => {
 };
 function renderScenarioPath() {
   const path = $('#scenario-path');
+  if (caseTemplate) {
+    path.hidden = false;
+    path.textContent = 'Open Library';
+    $('.header-label button').disabled = false;
+    $('header > [data-action="catalog"]').hidden = false;
+    $('header > [data-action="report"]').hidden = step === 0 && !fromLibrary;
+    return;
+  }
   const origin = draft.origin;
   const parent = origin && catalogScenarios?.find(item => item.name === origin.scenario);
   const name = parent ? catalogName(parent) : draft.preset ? 'Open Library' : origin?.scenario || draft.title.trim() || 'Custom scenario';
@@ -154,7 +165,7 @@ function render() {
   $('#panel').innerHTML = `<div class="section-head step-heading"><h1>${labels[step]}</h1>${renderPageTools()}</div>`
     + content;
   $('#navigation').innerHTML = footerNode.hidden ? '' : navigation();
-  if (step === 4) {
+  if (step === 4 && !caseTemplate) {
     const errors = validate(draft, uploads);
     runApi = mountRun(runPayload, draftHasHandler, () => draft.scenarioRef);
     if (errors.length) toast(errors[0].message);
@@ -180,15 +191,26 @@ function renderPageTools() {
 
 const catalogName = scenario => scenario.displayName || scenario.title || scenario.name;
 
+// Only supplement the displayed rows. Save and Run must still see the server's
+// installed cases, and an installed case always wins over a bundled template.
+const libraryTemplates = Object.entries(templatesUI.studies).flatMap(([study, {title, templates}]) =>
+  templates.map(([name, label]) => ({name, title: `${title} · ${label}`, study})));
+
 function catalogResults() {
   const query = catalogQuery.trim().toLowerCase();
   const matches = values => !query || values.some(value => String(value || '').toLowerCase().includes(query));
   const caseMatches = entry => matches([entry.name, entry.title, entry.description]);
   const cards = [];
-  for (const scenario of catalogScenarios) {
-    const caseHit = Boolean(query) && (scenario.cases || []).some(caseMatches);
+  const scenarios = catalogScenarios ?? [{name: 'openlibrary_sampled', displayName: 'Open Library'}];
+  for (const scenario of scenarios) {
+    const cases = [...(scenario.cases || [])];
+    if (scenario.name === 'openlibrary_sampled') {
+      const installed = new Set(cases.map(entry => entry.name));
+      cases.push(...libraryTemplates.filter(entry => !installed.has(entry.name)));
+    }
+    const caseHit = Boolean(query) && cases.some(caseMatches);
     if (caseHit || matches([catalogName(scenario), scenario.name, scenario.title, scenario.description])) {
-      cards.push(scenarioCard(scenario, caseHit));
+      cards.push(scenarioCard(scenario, cases, caseHit));
     }
   }
   return cards.join('') || `<div class="empty">No matches for “${esc(catalogQuery)}”.</div>`;
@@ -200,27 +222,25 @@ function renderCatalog() {
     <button type="button" class="primary" data-action="blank">Create Custom Scenario</button>
   </div>
   ${catalogScenarios ? `<input id="catalog-search" type="search" data-catalog-search autocomplete="off" aria-label="Search scenarios and cases" placeholder="Search scenarios and cases" value="${esc(catalogQuery)}">` : ''}
-  <div class="scenario-catalog">${catalogScenarios ? catalogResults() : `
-    <button type="button" class="catalog-main" data-action="open-library"><strong>Open Library</strong>${openCue}</button>
-    <p class="catalog-offline" role="status">Offline preview. Start the local server to save or run scenarios.</p>`}</div>
+  <div class="scenario-catalog">${catalogResults()}
+    ${catalogScenarios ? '' : '<p class="catalog-offline" role="status">Offline preview. Start the local server to save or run scenarios.</p>'}</div>
   ${draft.title ? `<button type="button" class="text-button resume" data-action="resume">Resume ${esc(draft.title)}</button>` : ''}`;
 }
 
 const openCue = '<span class="catalog-open" aria-hidden="true">Open</span>';
 
-function scenarioCard(scenario, caseHit) {
-  const cases = Array.isArray(scenario.cases) ? scenario.cases : [];
+function scenarioCard(scenario, cases, caseHit) {
   const expanded = expandedScenario === scenario.name || (caseHit && !collapsedMatches.has(scenario.name));
   const name = esc(scenario.name);
   const count = (n, label) => `${Number(n) || 0} ${label}${Number(n) === 1 ? '' : 's'}`;
-  const caseRows = cases.map(entry => `<li><button type="button" class="case-row" data-action="open-case" data-scenario="${name}" data-case="${esc(entry.name)}">
+  const caseRows = cases.map(entry => `<li><button type="button" class="case-row" data-action="open-case" data-scenario="${name}" data-case="${esc(entry.name)}"${entry.study ? ` data-study="${esc(entry.study)}"` : ''}>
     <strong>${esc(entry.title || entry.name)}</strong>${entry.title && entry.title !== entry.name ? `<span>${esc(entry.name)}</span>` : ''}
   </button></li>`).join('');
   return `<article class="scenario-card">
     <div class="catalog-row">
-      <button type="button" class="catalog-main" data-action="open-scenario" data-scenario="${name}">
+      <button type="button" class="catalog-main" data-action="${catalogScenarios ? 'open-scenario' : 'open-library'}" data-scenario="${name}">
         <strong>${esc(catalogName(scenario))}</strong>
-        <span class="catalog-counts">${count(scenario.agents_count, 'agent')} · ${count(scenario.tasks_count, 'initial task')}</span>
+        ${catalogScenarios ? `<span class="catalog-counts">${count(scenario.agents_count, 'agent')} · ${count(scenario.tasks_count, 'initial task')}</span>` : ''}
         ${openCue}
       </button>
       ${cases.length ? `<button type="button" class="catalog-case-count" data-action="toggle-cases" data-scenario="${name}" aria-expanded="${expanded}">${count(cases.length, 'case')}</button>` : ''}
@@ -539,8 +559,9 @@ async function saveScenarioOrCase(event) {
 }
 
 function navigation() {
-  const back = step === 0 ? action('catalog', 'Back to Scenarios') : action('back', 'Back to ' + labels[step - 1]);
-  return back + action('next', stepActions[step][0], 'primary');
+  const back = step > 0 ? action('back', 'Back to ' + labels[step - 1])
+    : caseTemplate && !fromLibrary ? action('report', '← Back to report') : action('catalog', 'Back to Scenarios');
+  return back + action('next', caseTemplate && step === 3 ? 'Review template' : stepActions[step][0], 'primary');
 }
 
 // ---------------------------------------------------------------------------
@@ -609,7 +630,7 @@ function agentsPage(groupsOnly = Boolean($('#group-directory'))) {
   const rows = draft.agents.map(agent => {
     const name = agentLabel(agent.name);
     const initials = name.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[ _-]+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
-    const meta = [agent.enabled === false ? 'Waiting for an event' : '', Number(agent.poolCount) > 1 ? `Pool of ${agent.poolCount}` : ''].filter(Boolean).join(' · ');
+    const meta = [agent.enabled === false ? (caseTemplate?.controller ? 'Inactive at start' : 'Waiting for an event') : '', Number(agent.poolCount) > 1 ? `Pool of ${agent.poolCount}` : ''].filter(Boolean).join(' · ');
     return `<div class="agent-row">
       <button type="button" class="agent-profile" data-edit="agents" data-id="${esc(agent.id)}" aria-label="Edit ${esc(name)}" aria-haspopup="dialog">
         <span class="agent-initials" aria-hidden="true">${esc(initials)}</span>
@@ -635,6 +656,7 @@ function agentsPage(groupsOnly = Boolean($('#group-directory'))) {
 // ---------------------------------------------------------------------------
 
 function worldPage() {
+  if (caseTemplate?.controller) return caseTemplate.ui.templateWorld(caseTemplate, esc);
   return `${databaseSection()}
   ${filesSection()}
   ${workspacesSection()}
@@ -736,7 +758,7 @@ function taskGallery() {
       <button type="button" class="task-edit" data-edit="tasks" data-id="${esc(task.id)}" aria-label="Edit ${esc(task.title)}">
         <span class="task-category">${esc(task.label || 'Initial task')}</span>
         <strong>${esc(task.title)}</strong>
-        <small>${esc(taskAssignmentLabel(draft, task, agentLabel))}</small>
+        <small>${esc(taskAssignmentLabel(draft, task, agentLabel))}${caseTemplate && draft.agents.length === 1 && draft.agents[0].poolCount > 1 ? ` · Pool of ${draft.agents[0].poolCount}` : ''}</small>
       </button>
       <label class="task-state"><input type="checkbox" data-select-task="${esc(task.id)}" aria-label="Include ${esc(task.title)} in run" ${selected ? 'checked' : ''}>
         <span>${selected ? 'Selected' : 'Select'}</span>
@@ -758,6 +780,7 @@ function selectTaskView(view) {
 }
 
 function tasksPage(code) {
+  const suppliedEvents = caseTemplate?.original.config.events || [];
   const views = ['Tasks', 'Channels', 'Events'];
   if (code) views.push('Code');
   const prior = $('.task-switch [aria-pressed="true"]')?.dataset.taskView;
@@ -781,8 +804,9 @@ function tasksPage(code) {
   </section>
   <section id="view-events" class="task-view" aria-label="Timed events and queue" ${index === 2 ? '' : 'hidden'}>
     <label class="field"><span>Max Claims per Turn</span><input type="number" min="1" step="1" data-root="maxClaims" value="${esc(draft.maxClaims)}"></label>
-    <div class="block-head"><h3>Timed Events <span class="muted small">${draft.events.length}</span></h3><button type="button" data-edit="events">+ Add Event</button></div>
-    ${draft.events.map(event => `<div class="space-row"><div><strong>T + ${esc(event.seconds)}s · ${esc(eventTitle(event))}</strong></div>${editButtons('events', event.id)}</div>`).join('') || '<p class="muted small">No timed events.</p>'}
+    <div class="block-head"><h3>Timed Events <span class="muted small">${draft.events.length + suppliedEvents.length}</span></h3><button type="button" data-edit="events">+ Add Event</button></div>
+    ${caseTemplate ? caseTemplate.ui.templateEvents(suppliedEvents, draft, esc) : ''}
+    ${draft.events.map(event => `<div class="space-row"><div><strong>T + ${esc(event.seconds)}s · ${esc(eventTitle(event))}</strong></div>${editButtons('events', event.id)}</div>`).join('') || (suppliedEvents.length ? '' : '<p class="muted small">No timed events.</p>')}
   </section>
   ${code ? `<section id="view-code" class="task-view" aria-label="Defined in code" ${index === 3 ? '' : 'hidden'}>${code}</section>` : ''}`;
 }
@@ -799,6 +823,7 @@ function eventTitle(event) {
 // ---------------------------------------------------------------------------
 
 function reviewPage() {
+  if (caseTemplate) return caseTemplate.ui.templateReview(caseTemplate, esc);
   const errors = validate(draft, uploads);
   return `${saveNotice ? `<p class="notice ${saveWarnings.length ? 'warning' : 'success'}" id="save-notice" role="status">${esc(saveNotice)}</p>` : ''}
   ${errors.length ? `<div class="error-list"><strong>${errors.length} item${errors.length === 1 ? '' : 's'} need attention</strong>${errors.map((error, index) => `<button type="button" data-error="${index}">${esc(error.message)} · Fix</button>`).join('')}</div>` : ''}
@@ -1159,10 +1184,12 @@ function editorBody() {
 }
 
 function taskFields(item, prefix) {
+  const tags = caseTemplate?.tags.get(item.id);
   const many = draft.agents.length > 1;
   const direct = item.assignment === 'direct';
   const all = item.allAgents !== false;
   return `${field('title', 'Title', item.title, {required: true})}${field('instruction', 'Instruction', item.instruction, {required: true, area: true})}
+    ${tags ? field('templateTags', 'Template tags', tags.join(', '), {readonly: true}) : ''}
     ${many ? `<label class="field"><span>Assignment</span><select name="${prefix}Assignment" data-assignment><option value="eligible" ${!direct ? 'selected' : ''}>Eligible Pool</option><option value="direct" ${direct ? 'selected' : ''}>Direct Assignee</option></select></label>${direct ? `<label class="field"><span>Direct Assignee<b class="required">*</b></span><select name="assigneeId">${draft.agents.map(agent => `<option value="${agent.id}" ${item.assigneeId === agent.id ? 'selected' : ''}>${esc(agentLabel(agent.name))}</option>`).join('')}</select></label>` : `<fieldset class="selector"><legend>Eligible Pool</legend><label class="check"><input type="checkbox" name="allAgents" ${all ? 'checked' : ''}> All agents</label><div class="checks">${draft.agents.map(agent => `<label class="check"><input type="checkbox" name="agentIds" value="${agent.id}" ${!all && (item.agentIds || []).includes(agent.id) ? 'checked' : ''}>${esc(agentLabel(agent.name))}</label>`).join('')}</div></fieldset>`}` : `<p class="hint">Single agent: this task is assigned directly to ${esc(agentLabel(draft.agents[0]?.name) || 'the only agent')}.</p>`}
     ${field('acceptance', 'Acceptance Criteria', item.acceptance, {optional: true, area: true, hint: 'Appended to the instruction; states what reviewers check.'})}
     <label class="check"><input type="checkbox" name="collectFile" data-collect-file ${item.collectFile ? 'checked' : ''}> Collect Delivery File</label>
@@ -1748,6 +1775,14 @@ document.addEventListener('click', async event => {
       toast('Custom Code upload cancelled. The draft is unchanged.');
     }
     if (act === 'merge-apply') applyPendingCustomCodeMerge();
+    if (caseTemplate && (act === 'catalog' || act === 'report')) {
+      if (!canLeaveTemplate()) return;
+      const params = new URLSearchParams({id: caseTemplate.id});
+      const trace = new URLSearchParams(location.search).get('trace');
+      if (trace) params.set('trace', trace);
+      location.href = act === 'report' ? 'case.html?' + params : 'quick-start.html#open-library';
+      return;
+    }
     if (act === 'catalog') { catalog = true; render(); window.scrollTo({top: 0, behavior: 'smooth'}); }
     if (act === 'resume') { catalog = false; render(); window.scrollTo(0, 0); }
     if (act === 'toggle-cases') {
@@ -1759,7 +1794,15 @@ document.addEventListener('click', async event => {
       $(`[data-action="toggle-cases"][data-scenario="${CSS.escape(button.dataset.scenario)}"]`)?.focus({preventScroll: true});
     }
     if (act === 'open-scenario') await openScenario(button.dataset.scenario, button);
-    if (act === 'open-case') await openScenario(button.dataset.scenario, button, button.dataset.case);
+    if (act === 'open-case') {
+      const {scenario, study, case: name} = button.dataset;
+      if (study) {
+        if (draft.title && !confirm('Opening a template replaces the current draft. Continue?')) return;
+        location.href = 'quick-start.html?' + new URLSearchParams({study, case: name}) + '#open-library';
+        return;
+      }
+      await openScenario(scenario, button, name);
+    }
     if (act === 'open-library') await openLibraryFallback(button);
     if (act === 'save') await openSaveDialog();
     if (act === 'blank') {
@@ -1780,13 +1823,13 @@ document.addEventListener('click', async event => {
     if (act === 'next') { step = Math.min(4, step + 1); render(); window.scrollTo({top: 0, behavior: 'smooth'}); }
     if (act === 'preview') {
       if (!guardCustomCodeSync()) return;
-      const manifest = buildManifest(draft, uploads);
+      const manifest = caseTemplate?.original || buildManifest(draft, uploads);
       $('#json-code').textContent = JSON.stringify(manifest, null, 2);
       $('#json-dialog').showModal();
     }
     if (act === 'download-json') {
       if (!guardCustomCodeSync()) return;
-      download(new Blob([JSON.stringify(buildManifest(draft, uploads), null, 2)], {type: 'application/json'}), 'scenario.json');
+      download(new Blob([JSON.stringify(caseTemplate?.original || buildManifest(draft, uploads), null, 2)], {type: 'application/json'}), 'scenario.json');
     }
     if (act === 'export') {
       if (!guardCustomCodeSync()) return;
@@ -1945,8 +1988,7 @@ if (mergeConfirmDialog) {
 window.addEventListener('focus', () => {
   if (!catalog && step === 4) runApi?.recheck();
 });
-render();
-refreshCatalog().then(async scenarios => {
+async function openInitialPage(scenarios) {
   if (!catalog) return;
   renderCatalog();
   const runId = location.hash.match(/^#run\/([A-Za-z0-9_-]{1,64})$/)?.[1];
@@ -1971,5 +2013,43 @@ refreshCatalog().then(async scenarios => {
   if (location.hash === '#open-library/run' && scenarios?.some(s => s.name === 'openlibrary_sampled')) {
     openScenario('openlibrary_sampled', null, null, 4);
   }
-});
-detectBackend();
+}
+
+function canLeaveTemplate() {
+  return draftRevision === caseTemplate.revision || confirm('Leave this template and discard local changes?');
+}
+
+async function openCaseTemplate(id) {
+  $('#steps').hidden = $('.footer').hidden = true;
+  $('#panel').textContent = 'Loading template…';
+  try {
+    caseTemplate = await templatesUI.loadTemplate(id, new URLSearchParams(location.search).get('case'));
+    caseTemplate.ui = templatesUI;
+    const {templates, title, name, bundle, assets} = caseTemplate;
+    $('header > [data-action="catalog"]').insertAdjacentHTML('beforebegin',
+      action('report', fromLibrary ? 'View report' : '← Back to report', 'text-button'));
+    applyBundle(bundle, assets);
+    caseTemplate.revision = draftRevision;
+    document.title = title + ' · Quick Start · TruAgent';
+    const picker = document.createElement('select');
+    picker.setAttribute('aria-label', title + ' template');
+    for (const [key, label] of templates) picker.add(new Option(title.split(' · ')[0] + ' · ' + label, key, false, key === name));
+    picker.onchange = () => {
+      if (!canLeaveTemplate()) { picker.value = name; return; }
+      const params = new URLSearchParams({study: id, case: picker.value});
+      location.href = 'quick-start.html?' + params + (fromLibrary ? '#open-library' : '');
+    };
+    $('.header-label').append(picker);
+  } catch (error) {
+    $('#panel').innerHTML = `<p>${esc(error.message)} <a href="quick-start.html">Choose a scenario</a></p>`;
+  }
+}
+
+const study = new URLSearchParams(location.search).get('study');
+if (study) {
+  openCaseTemplate(study);
+} else {
+  render();
+  refreshCatalog().then(openInitialPage);
+  detectBackend();
+}

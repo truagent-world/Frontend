@@ -150,6 +150,35 @@ html:has(.scenario-preview[open]) { overflow:hidden }
 .case-page li+li { margin-top:8px }
 .case-page li::marker { color:#6b8679 }
 .case-page .actions { margin-top:18px }
+.case-report { margin-top:24px; color:#45474a; font-size:17px; line-height:1.6 }
+.case-report h2,.case-report strong { color:var(--ink) }
+.case-report strong { font-weight:600 }
+.case-report > p { max-width:72ch; margin-top:14px; text-wrap:pretty }
+.case-report > p:first-child { font-size:clamp(19px,1.55vw,22px); line-height:1.45; margin-bottom:22px }
+.case-report > p + section { margin-top:36px }
+.case-report ol { margin:0; padding-left:1.2em }
+.case-report li { padding-left:4px }
+.case-report li + li { margin-top:16px }
+.case-report table { width:100%; border-collapse:collapse; font-size:16px; line-height:1.45; font-variant-numeric:tabular-nums }
+.case-report p + table { margin-top:20px }
+.case-report th,.case-report td { padding:12px 10px; vertical-align:top; border-bottom:1px solid var(--line) }
+.case-report th { color:var(--muted); font-size:14px; font-weight:600; padding-top:4px }
+.case-report th:not([align]) { text-align:left }
+.case-report td[align="right"] { white-space:nowrap }
+.case-report tr > :first-child { padding-left:0; color:var(--ink) }
+.case-report tr > :last-child { padding-right:0 }
+.case-report tbody tr:last-child td { border:0; padding-bottom:0 }
+@media(max-width:560px) {
+  .case-report table,.case-report tbody,.case-report tr { display:block }
+  .case-report thead th:not(:first-child) { position:absolute; clip-path:inset(50%); width:1px; padding:0; overflow:hidden }
+  .case-report th:first-child { display:block; padding:0 0 6px }
+  .case-report tbody tr + tr { margin-top:12px; border-top:1px solid var(--line) }
+  .case-report td { display:flex; justify-content:space-between; gap:12px; padding:4px 0; border:0 }
+  .case-report td:first-child { padding-top:12px; font-weight:600 }
+  .case-report td:not(:first-child)::before { content:attr(data-column); color:var(--muted); font-size:14px; white-space:normal; text-align:left }
+  .case-report td:not([align]):not(:first-child) { display:block }
+  .case-report td:not([align])::before { display:block; margin-bottom:2px }
+}
 @media(max-width:780px) {
   .question-group,.case-page section { grid-template-columns:1fr; gap:10px }
   .question-group h3 { margin:10px 0 0 }
@@ -232,6 +261,21 @@ footer { border-top:1px solid var(--line); padding:42px 0 58px; color:var(--mute
 .case-page section[hidden],#case-trace[hidden],#trace-link[hidden] { display:none }
 #case-trace h2 { font-size:30px }
 #case-trace #trace-hint { margin:6px 0 22px; font-size:16px }
+.trace-picker { display:flex; align-items:center; gap:12px; margin:0 0 16px; font-size:15px; font-weight:550 }
+.trace-picker select { min-width:0; font:inherit; color:var(--ink); background:white; padding:8px 14px; border:1px solid var(--line); border-radius:8px }
+#case-trace[data-study] .evidence-row { grid-template-columns:62px minmax(0,1fr) auto }
+#case-trace[data-study] .analysis-copy { min-width:0 }
+#case-trace[data-study] .analysis-copy code { line-height:1.55; color:var(--muted) }
+.trace-frame .turn::before { border-color:#56677a; border-radius:2px; background:#fff }
+@media(min-width:701px) {
+  .trace-call.near-end .call-name { position:absolute; right:0; top:3px }
+  #case-trace[data-study] .trace-point.upper { top:29px }
+  #case-trace[data-study] .trace-point.lower { top:47px }
+}
+@media(max-width:500px) {
+  #case-trace[data-study] .evidence-row { grid-template-columns:62px 1fr }
+  #case-trace[data-study] .evidence-row > :last-child { grid-column:2 }
+}
 .trace-frame {
   --accent:#246951;
   --warning:#ad492a;

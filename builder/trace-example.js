@@ -1,7 +1,8 @@
 // The case page and the run viewer use the same events and context matching.
 (function showExamples() {
-  const trace = document.querySelector('#case-trace[data-example]');
+  const trace = document.querySelector('#case-trace[data-example], #case-trace[data-study]');
   if (!trace) return;
+  const study = trace.dataset.study;
   const timeline = document.querySelector('#timeline');
   const info = document.querySelector('#event-info');
   const make = (tag, cls, text) => {
@@ -26,19 +27,48 @@
   });
   new ResizeObserver(() => drawLinks?.()).observe(timeline);
 
+  // Use the existing example viewer for excerpts from recorded runs. The
+  // index maps each report to the same run IDs as the experiment's runs.csv.
+  let picker;
+  async function selectRun(signal) {
+    if (!picker) {
+      const response = await fetch('viewer/examples/openlibrary/index.json', {signal});
+      if (!response.ok) throw Error('Trace index unavailable');
+      const records = (await response.json())[study];
+      const label = make('label','trace-picker','Run');
+      picker = make('select');
+      for (const entry of records) {
+        const option = new Option(entry.label, entry.id);
+        option.dataset.template = entry.template;
+        picker.add(option);
+      }
+      const saved = new URLSearchParams(location.search).get('trace');
+      const selected = records.findIndex(r => r.id === saved);
+      picker.selectedIndex = selected >= 0 ? selected : ({'division-of-labor':1, consistency:3, 'service-recovery':1})[study] || 0;
+      picker.addEventListener('change', load);
+      label.append(picker);
+      frame.before(label);
+    }
+    const params = new URLSearchParams({study, case:picker.selectedOptions[0].dataset.template, trace:picker.value});
+    document.getElementById('case-template').href = 'quick-start.html?' + params;
+    return 'openlibrary/' + encodeURIComponent(picker.value);
+  }
+
   async function load() {
     current?.abort();
     const request = current = new AbortController();
     frame.setAttribute('aria-busy', 'true');
-    frame.setAttribute('aria-label', document.getElementById('scenario-name').textContent + ' example timeline');
+    frame.setAttribute('aria-label', document.getElementById('scenario-name').textContent + ' timeline');
     try {
-      const response = await fetch('viewer/examples/' + trace.dataset.example + '.json', {signal:request.signal});
+      const file = study ? await selectRun(request.signal) : trace.dataset.example;
+      const response = await fetch('viewer/examples/' + file + '.json', {signal:request.signal});
       if (!response.ok) throw Error('Trace unavailable');
       const example = await response.json();
-      const graph = await MessageLinks.extractMessageLinks(example.events);
+      // Raw message bodies and context slices never leave the run directory.
+      const graph = study ? null : await MessageLinks.extractMessageLinks(example.events);
       if (request.signal.aborted) return;
       timeline.replaceChildren();
-      render(example, graph);
+      render(example, graph || {links:[]});
     } catch (error) {
       if (request.signal.aborted) return;
       console.error(error);
@@ -52,15 +82,22 @@
   }
 
   function render({events, scenario_id, presentation}, graph) {
-    const {items} = TraceModel.decorate(TraceModel.project(events), graph);
+    const {items} = TraceModel.decorate(TraceModel.project(events), study ? null : graph);
     const origin = TraceModel.time(events[0]), end = TraceModel.time(events.at(-1));
-    const stamp = time => (time - origin) / 1000 + 's';
+    const stamp = time => Number(((time - origin) / 1000).toFixed(2)) + 's';
     const position = time => 100 * (time - origin) / (end - origin) + '%';
-    const role = id => TraceModel.agentLabel(scenario_id, id) || presentation.external;
+    const role = id => TraceModel.agentLabel(scenario_id, id)?.replace(/^Generalist_/, 'Generalist ') || presentation.external;
     const calls = items.filter(i => i.track === 'execution' && !i.terminal).sort((a,b) => a.start-b.start);
-    const records = items.filter(i => i.message || i.track === 'action').sort((a,b) => a.start-b.start);
+    // The model folds invocation starts into execution bars. A handoff can
+    // cite that exact event, before the harness starts, as its endpoint.
+    if (study) for (const e of events) {
+      if (e.type === 'invocation.started' && !items.some(i => i.e.event_id === e.event_id))
+        items.push({e, start:TraceModel.time(e), track:'event'});
+    }
+    const records = items.filter(i => study ? i.track !== 'execution' && presentation.notes[i.e.event_id]
+      : i.message || i.track === 'action').sort((a,b) => a.start-b.start);
     const byMessage = key => records.find(i => i.message?.key === key);
-    const byCall = id => calls.find(i => i.e.invocation_id === id);
+    const byCall = id => id && calls.find(i => i.e.invocation_id === id);
     const parent = i => i.track === 'execution' ? i : byCall(i.e.invocation_id);
     const title = item => presentation.notes[item.e.event_id].title;
     const byId = new Map(records.map(item => [item.e.event_id, item]));
@@ -84,9 +121,10 @@
       return track;
     }
     const axis = lane('Time');
-    timeline.style.setProperty('--tick',position(origin+15000));
+    const interval = study ? ([10,15,20,30,45,60,90,120].find(s => s*6000 >= end-origin) || Math.ceil((end-origin)/6000))*1000 : 15000;
+    timeline.style.setProperty('--tick',position(origin+interval));
     axis.parentNode.classList.add('trace-axis');
-    for (let t=origin; t<end-5000; t+=15000) {
+    for (let t=origin; t<end-(study ? interval*.52 : 5000); t+=interval) {
       const tick = make('span','tick',stamp(t));
       tick.style.left = position(t);
       axis.append(tick);
@@ -96,14 +134,26 @@
     for (const id of presentation.agents) lanes.set(id,lane(role(id)));
     for (const call of calls) {
       const bar = mark(call,'trace-call');
+      if (study && call.start > origin + (end-origin)*.78) bar.classList.add('near-end');
       bar.style.setProperty('--span',position(origin+call.stop-call.start));
       bar.append(make('span','call-name',title(call)));
       bar.append(make('span','mobile-time',stamp(call.start)+' – '+stamp(call.stop)));
     }
+    const lastPoint = new Map();
     for (const i of records) {
-      const type = i.message ? 'message' : i.error ? 'rejected' : i.e.data.mutated ? 'write' : 'read';
+      const type = i.message || i.e.type === 'message.sent' ? 'message' : i.error ? 'rejected' :
+        i.e.data.mutated || i.e.type === 'task.state_changed' ? 'write' : i.e.type === 'invocation.started' ? 'turn' : 'read';
       const point = mark(i,'trace-point '+type);
-      if (!i.e.agent_id) point.append(make('span','call-name',presentation.request));
+      if (study) {
+        const previous = lastPoint.get(i.e.agent_id);
+        if (previous && i.start - previous.start < (end-origin)*.038) {
+          previous.node.classList.add('upper');
+          point.classList.add('lower');
+        }
+        lastPoint.set(i.e.agent_id,{start:i.start,node:point});
+        point.title = point.getAttribute('aria-label');
+      }
+      if (!i.e.agent_id && (!study || i === records[0])) point.append(make('span','call-name',presentation.request));
       point.append(make('span','mobile-time',stamp(i.start)));
     }
     // Keep keyboard and compact layouts in event order, including repeated calls.
@@ -114,7 +164,10 @@
     paths.setAttribute('aria-hidden','true');
     timeline.append(paths);
     const legend = make('div','trace-key');
-    for (const key of ['Message','Read','Write','Rejected']) legend.append(make('span',key.toLowerCase(),key));
+    for (const key of ['Message','Read','Write','Rejected','Turn']) {
+      const cls = key.toLowerCase();
+      if (study ? timeline.querySelector('.trace-point.' + cls) : key !== 'Turn') legend.append(make('span',cls,key));
+    }
     timeline.append(legend);
 
     function showPaths() {
@@ -156,6 +209,18 @@
       const d = i.e.data;
       const time = stamp(i.start) + (i.track === 'execution' ? ' – '+stamp(i.stop) : '');
       left.append(make('div','trace-meta',role(i.e.agent_id)+' · '+time),make('h3','',title(i)),make('p','',explain(i)));
+      if (study) {
+        left.append(make('code','',d.error_code || d.action || d.op || i.e.type),
+          make('code','',picker.value + ' · ' + i.e.event_id));
+        right.append(make('h4','','Selected events'));
+        for (const item of records) {
+          const row = evidence(item);
+          if (item === i) row.setAttribute('aria-current','true');
+          right.append(row);
+        }
+        left.append(button('back-to-analysis','Back to overview',()=>choose(null,true)));
+        return;
+      }
       if (i.track === 'action') {
         const rev = d.revisions?.[0];
         const key = rev?.resource_key || d.details.target_key || d.details.from_key;

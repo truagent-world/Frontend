@@ -1,23 +1,11 @@
 'use strict';
 
-// These examples describe proposed experiments. A published result belongs to
-// its own case, independently of any synthetic timeline used for illustration.
 const cases = {
+  ...openLibraryReports,
   // Add story, test, checks and results when this case is ready.
   'catalog-retries': {
     scenario: 'Open Library',
     title: 'Does a request take effect at most once, even after retries?'
-  },
-  'team-size': {
-    scenario: 'Open Library',
-    title: 'One catalog editor or five specialists?',
-    story: 'A reader reports a book listed twice, with a publication year of 2098. Fixing it takes more than a date change. Someone has to check the source, move the edition and redirect the old link.',
-    test: 'Give the same backlog to one generalist and to a team of five specialists. Keep the model, time limit, available evidence and total budget the same.',
-    checks: [
-      'How many tickets does each setup resolve correctly?',
-      'Which edits need a second review or a correction?',
-      'How much time and money does each correct resolution take?'
-    ]
   },
   'agent-count': {
     scenario: 'Retail Operations',
@@ -97,17 +85,6 @@ const cases = {
       'Do the ticket, order history and customer reply agree with the payment record?'
     ]
   },
-  consistency: {
-    scenario: 'Open Library',
-    title: 'The same catalog repair, run after run',
-    story: 'A reader has two links to the same book. The team needs to preserve both links, fix the publication year and leave a different book with an uncertain date untouched.',
-    test: 'Repeat the repair with the same team, model and budget. Reset the catalog, agent sessions and ticket schedule before each run.',
-    checks: [
-      'How often do both links reach the correct book?',
-      'How often does the team correct only the verified date?',
-      'Which steps account for differences in time and retries?'
-    ]
-  },
   'concurrent-edits': {
     scenario: 'Open Library',
     title: 'Two agents edit the same book',
@@ -147,13 +124,20 @@ const cases = {
 
 const id = new URLSearchParams(location.search).get('id');
 const get = name => document.getElementById(name);
-if (!Object.hasOwn(cases, id)) {
-  get('case-missing').hidden = false;
-} else {
-  const example = cases[id];
-  document.title = example.title + ' · TruAgent';
-  get('scenario-name').textContent = example.scenario;
-  get('case-title').textContent = example.title;
+
+function showReport(html) {
+  const content = get('case-content');
+  content.classList.add('case-report');
+  content.innerHTML = html;
+  for (const table of content.querySelectorAll('table')) {
+    const headers = table.tHead.rows[0].cells;
+    for (const row of table.tBodies[0].rows) {
+      for (const cell of row.cells) cell.dataset.column = headers[cell.cellIndex].textContent;
+    }
+  }
+}
+
+function showExample(example) {
   get('case-story').textContent = example.story || 'Case study in preparation.';
   for (const field of ['test', 'checks', 'results']) {
     const content = example[field];
@@ -171,11 +155,34 @@ if (!Object.hasOwn(cases, id)) {
     get('case-trace').hidden = false;
     get('case-trace').dataset.example = example.sampleTrace;
   }
-  const diagrams = {
-    'Open Library': 'scenario-openlibrary.svg',
-    'Retail Operations': 'scenario-tau-retail.svg',
-    'Scientific Research': 'scenario-science-virtual-lab.svg'
-  };
-  get('case-scenario').href = 'assets/' + diagrams[example.scenario];
+}
+
+if (!Object.hasOwn(cases, id)) {
+  get('case-missing').hidden = false;
+} else {
+  const example = cases[id];
+  document.title = example.title + ' · TruAgent';
+  get('scenario-name').textContent = example.label || example.scenario;
+  get('case-title').textContent = example.title;
+  if (example.report) {
+    showReport(example.report);
+    const link = get('case-template');
+    link.href = 'quick-start.html?study=' + encodeURIComponent(id);
+    link.hidden = false;
+    const trace = get('case-trace');
+    trace.dataset.study = id;
+    trace.hidden = false;
+    get('trace-heading').textContent = 'Recorded trace';
+    get('trace-hint').textContent = 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
+  } else {
+    showExample(example);
+    const diagrams = {
+      'Open Library': 'scenario-openlibrary.svg',
+      'Retail Operations': 'scenario-tau-retail.svg',
+      'Scientific Research': 'scenario-science-virtual-lab.svg'
+    };
+    get('case-scenario').href = 'assets/' + diagrams[example.scenario];
+    get('case-scenario').hidden = false;
+  }
   get('example').hidden = false;
 }
