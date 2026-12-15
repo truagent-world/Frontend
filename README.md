@@ -43,7 +43,7 @@ TruAgent is organized into focused repositories:
 | TruLab | [TruLab](https://github.com/truagent-world/TruLab) | Core kernel, CLI, and local web backend |
 | Frontend | [Frontend](https://github.com/truagent-world/Frontend) | Web UI: homepage, Quick Start builder, and Trace Viewer |
 | Documentation | [Documentation](https://github.com/truagent-world/Documentation) | Guides, concepts, references, and scenario write-ups |
-| scenario-data | [scenario-data](https://github.com/truagent-world/scenario-data) | Runnable scenario packages |
+| Scenarios | [Scenarios](https://github.com/truagent-world/Scenarios) | Runnable scenario packages |
 
 ## Module Documentation
 
