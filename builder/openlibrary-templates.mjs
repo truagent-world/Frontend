@@ -22,6 +22,13 @@ export const studies = {
       ['c3_v1_archive_outage', 'V1 · Archive outage'],
     ],
   },
+  handoff: {
+    title: 'Case 4 · Agent handoff',
+    templates: [
+      ['c4_a_normal', 'A · Uninterrupted'],
+      ['c4_b_handoff', 'B · Handoff'],
+    ],
+  },
   'service-recovery': {
     title: 'Case 5 · Recovery and safe stops',
     templates: [
@@ -30,6 +37,21 @@ export const studies = {
       ['c5_v2_missing_evidence', 'V2 · Missing evidence'],
       ['c5_v3_lit_only', 'V3 · Limited authority'],
       ['c5_v4_incorrect_handoff', 'V4 · Incorrect handoff'],
+    ],
+  },
+  'catalog-retries': {
+    title: 'Case 6 · Duplicate tickets',
+    templates: [
+      ['c6_a_single', 'A · One ticket'],
+      ['c6_b_in_progress', 'B · During work'],
+      ['c6_c_after_close', 'C · After closure'],
+    ],
+  },
+  uncertainty: {
+    title: 'Case 7 · Evidence checks',
+    templates: [
+      ['c7_a_incomplete', 'A · Incomplete evidence'],
+      ['c7_b_conflicting', 'B · Conflicting sources'],
     ],
   },
 };
@@ -73,8 +95,7 @@ export async function loadTemplate(id, selected) {
     if (controller.active) {
       for (const agent of config.agents) agent.enabled = agent.name === controller.active;
     }
-    // These files are owned by the v2 controller. Never infer a single v3
-    // database from the first SQLite file in the package.
+    // The historical controller owns the databases, including single-catalog studies.
     for (const db of controller.databases) {
       databases.set(db, assets.get('world/' + db));
       assets.delete('world/' + db);
@@ -97,6 +118,8 @@ export function templateWorld({controller, databases, assets, original}, esc) {
     </section>
     <section class="block template-settings"><h3>MasLab v2 controller · ${esc(controller.condition)}</h3>
     ${field('Initial State', controller.initial_state)}
+    ${field('Ticket Delivery', controller.delivery)}
+    ${field('Write Order', controller.write_order)}
     ${field('Active Role', controller.active)}
     ${field('Fault Operation', controller.fault_operation)}
     ${field('Error Code', controller.fault_code)}
@@ -107,6 +130,15 @@ export function templateWorld({controller, databases, assets, original}, esc) {
     <section class="block template-settings"><h3>Template files</h3>
     ${Array.from(assets, ([path, bytes]) => `<details><summary>${esc(path)}</summary>
       <pre>${esc(new TextDecoder().decode(bytes))}</pre></details>`).join('')}</section>`;
+}
+
+export function extraTicket(controller, esc) {
+  const ticket = controller?.second_ticket;
+  if (!ticket) return '';
+  return `<div class="space-row"><div><strong>Second ticket · ${esc(ticket.title)}</strong>
+    <p>${esc(controller.delivery)}</p>
+    <details><summary>Original instructions</summary><p>${esc(ticket.instruction)}</p></details>
+  </div></div>`;
 }
 
 export function templateEvents(events, draft, esc) {
@@ -121,7 +153,7 @@ export function templateEvents(events, draft, esc) {
 
 export function templateReview(template, esc) {
   return `<section class="block"><h3>${esc(template.title)} · ${esc(template.label)}</h3>
-    <p>${template.controller ? 'This template requires the MasLab v2 three-system controller.' :
+    <p>${template.controller ? 'Replaying this historical setup requires the original MasLab v2 experiment controller.' :
       'This template includes the TruLab v3 scenario, data and world handler.'}</p>
     <p class="muted">Changes stay in this tab. The files below contain the original setup.</p>
     <div class="export-actions">

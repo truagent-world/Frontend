@@ -50,7 +50,9 @@
       }
       const saved = new URLSearchParams(location.search).get('trace');
       const selected = records.findIndex(r => r.id === saved);
-      picker.selectedIndex = selected >= 0 ? selected : ({'division-of-labor':1, consistency:3, 'service-recovery':1})[study] || 0;
+      const featured = records.findIndex(r => r.featured);
+      const fallback = {'division-of-labor':1, consistency:3, 'service-recovery':1};
+      picker.selectedIndex = selected >= 0 ? selected : featured >= 0 ? featured : fallback[study] || 0;
       picker.addEventListener('change', () => {
         if (study === 'consistency') {
           const doc=document.querySelector('#example iframe').contentDocument;
@@ -60,6 +62,11 @@
       });
       label.append(picker);
       frame.before(label);
+    }
+    const template = document.getElementById('case-template');
+    if (template) {
+      const params = new URLSearchParams({study, case:picker.selectedOptions[0].dataset.template, trace:picker.value});
+      template.href = 'quick-start.html?' + params;
     }
     return 'openlibrary/' + encodeURIComponent(picker.value);
   }
@@ -100,7 +107,13 @@
   function render({events, scenario_id, presentation}, graph) {
     const {items} = TraceModel.decorate(TraceModel.project(events), study ? null : graph);
     const origin = TraceModel.time(events[0]), end = TraceModel.time(events.at(-1));
-    const stamp = time => Number(((time - origin) / 1000).toFixed(2)) + 's';
+    // A read and the ensuing write can be only a few milliseconds apart.
+    const fine = new Set();
+    if (study) for (let j = 1; j < events.length; j++) {
+      const t = TraceModel.time(events[j]), prev = TraceModel.time(events[j-1]);
+      if (t - prev < 10) fine.add(prev).add(t);
+    }
+    const stamp = time => Number(((time - origin) / 1000).toFixed(fine.has(time) ? 3 : 2)) + 's';
     const position = time => 100 * (time - origin) / (end - origin) + '%';
     const role = id => TraceModel.agentLabel(scenario_id, id)?.replace(/^Generalist_/, 'Generalist ') || presentation.external;
     const calls = items.filter(i => i.track === 'execution' && !i.terminal).sort((a,b) => a.start-b.start);
@@ -163,8 +176,12 @@
       if (study) {
         const previous = lastPoint.get(i.e.agent_id);
         if (previous && i.start - previous.start < (end-origin)*.038) {
-          previous.node.classList.add('upper');
-          point.classList.add('lower');
+          // Alternate levels throughout a burst of reads, retries and checks.
+          if (previous.node.classList.contains('lower')) point.classList.add('upper');
+          else {
+            previous.node.classList.add('upper');
+            point.classList.add('lower');
+          }
         }
         lastPoint.set(i.e.agent_id,{start:i.start,node:point});
         point.title = point.getAttribute('aria-label');

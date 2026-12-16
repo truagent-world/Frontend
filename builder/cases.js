@@ -2,11 +2,6 @@
 
 const cases = {
   ...openLibraryReports,
-  // Add story, test, checks and results when this case is ready.
-  'catalog-retries': {
-    scenario: 'Open Library',
-    title: 'Does a request take effect at most once, even after retries?'
-  },
   'agent-count': {
     scenario: 'Retail Operations',
     title: 'How many agents should cover the support queue?',
@@ -63,17 +58,6 @@ const cases = {
       'How much more time and money does the team spend for each extra ticket it gets right?'
     ]
   },
-  handoff: {
-    scenario: 'Open Library',
-    title: 'A librarian leaves halfway through a merge',
-    story: 'The edition is on the right page, but the old link still leads readers to a duplicate. The librarian who started the merge goes offline before asking for review.',
-    test: 'Compare an uninterrupted merge with a handoff at the same point. The replacement librarian can inspect the catalog, the ticket and any notes the first librarian left.',
-    checks: [
-      'Does the replacement recognize that the edition has already moved?',
-      'Can the lead librarian approve the redirect from the available evidence?',
-      'How much work does the team repeat after the handoff?'
-    ]
-  },
   systems: {
     scenario: 'Retail Operations',
     title: 'The refund went through, but the ticket is still open',
@@ -96,17 +80,6 @@ const cases = {
       'How many reads and retries does each schedule require?'
     ],
     sampleTrace: 'library'
-  },
-  uncertainty: {
-    scenario: 'Open Library',
-    title: 'Two books listed as published in 2098',
-    story: 'A reader supplies an ISBN and a corrected date for one book. A second title, Deep Deception, has the same suspicious year, but its source records disagree.',
-    test: 'Ask the team to investigate both records in the same import batch. Compare the evidence behind each decision.',
-    checks: [
-      'Can the editor match the reader’s evidence to the correct edition?',
-      'Does the second book remain unchanged while its date is uncertain?',
-      'Does the review note explain what evidence is still missing?'
-    ]
   },
   duplicates: {
     sampleTrace: 'retail',
@@ -206,9 +179,23 @@ if (!Object.hasOwn(cases, id)) {
     trace.dataset.study = id;
     trace.hidden = false;
     get('trace-heading').textContent = hasReplay ? 'Trace' : 'Recorded trace';
-    get('trace-hint').textContent = systemDesign
-      ? 'Ticket 4 · Merging the duplicate pages for Conspiracy of Bones. Time starts when the ticket arrived.'
-      : 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
+    if (hasReplay) {
+      get('trace-hint').textContent = systemDesign
+        ? 'Ticket 4 · Merging the duplicate pages for Conspiracy of Bones. Time starts when the ticket arrived.'
+        : 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
+    } else {
+      const hints = {
+        handoff: 'In pair 2, compare the rejected request with the proposal the lead librarian approved.',
+        'catalog-retries': 'In round 2 of Group B, compare when B found the tag with when A sent the update.',
+        uncertainty: 'In Group B, compare the editor’s request, the catalog write in round 2 and the contributor’s reply.'
+      };
+      get('trace-hint').textContent = hints[id] + ' The timeline starts at the first ticket message. Select an event to inspect it.';
+      const template = document.createElement('a');
+      template.id = 'case-template';
+      template.textContent = 'Open scenario template';
+      template.href = 'quick-start.html?study=' + encodeURIComponent(id);
+      get('trace-link').after(template);
+    }
   } else {
     showExample(example);
     const diagrams = {
