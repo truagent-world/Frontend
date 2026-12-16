@@ -159,6 +159,8 @@ if (!Object.hasOwn(cases, id)) {
       summary.textContent = systemDesign ? 'How the two teams handled all six tickets' : 'Full experiment report';
       content.before(replay);
       if (id === 'catalog-retries') {
+        const examples = content.querySelector('.case-examples');
+        if (examples) replay.before(examples);
         const diagrams = content.querySelector('.case-workflows p:has(img)');
         if (diagrams) {
           const workflow = document.createElement('div');
@@ -166,7 +168,7 @@ if (!Object.hasOwn(cases, id)) {
           const heading = document.createElement('h2');
           heading.textContent = 'How did the librarians divide the work?';
           const note = document.createElement('p');
-          note.textContent = 'In Group B, both librarians checked the book independently. Librarian B checked again before saving and saw the new tag. The proposed workflow pairs one editor with one reviewer. We haven’t tested it yet.';
+          note.textContent = 'Both librarians investigated the same request. A saved the tag. B checked again, saw the change and skipped the edit. The proposed workflow assigns roles before work starts. We haven’t tested it yet.';
           workflow.append(heading, note, diagrams);
           replay.after(workflow);
         }

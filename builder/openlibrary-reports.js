@@ -193,10 +193,10 @@ const openLibraryReports = {
 </ol>
 </div>
 </section>
-<section>
+<section class="case-report case-conclusion">
 <h2>How should we check a handoff?</h2>
 <div>
-<p><strong>Compare the proposal with the request log.</strong> A simulation and a rejected write both leave the catalog unchanged. Only the log shows which happened.</p>
+<p><strong>Check the handoff against the request log.</strong> A dry run and a rejected write can leave the same final record. The log shows what the agent actually tried.</p>
 </div>
 </section>
 `
@@ -260,9 +260,11 @@ const openLibraryReports = {
     label: "Open Library / Consistency / Case 6 · Duplicate tickets",
     title: "If two tickets ask for the same change, will agents make it twice?",
     report: `
-<div class="case-workflows">
+<div class="case-report case-workflows case-examples">
 <p><strong>One order, two refund requests.</strong> A customer asks for a refund in chat and again by email. If each support agent processes a separate refund, the store pays twice.</p>
 <p><strong>One bug, three reports.</strong> Ana, Ben and Chen each open an issue about the same failing build. A repository maintainer can link the reports and fix the bug once. Three agents might each investigate and write a patch.</p>
+</div>
+<div class="case-workflows">
 <p>In Open Library, two librarians received differently worded tickets asking them to add <em>The Financier</em> to Staff Picks. Both could edit the catalog. In all three runs where the tickets overlapped (Group B), <strong>both librarians investigated, but only one edited the record.</strong></p>
 <p><img src="assets/openlibrary/catalog-retries/group-b.svg" alt="Group B, all three runs. Each librarian checked the book independently. A added the tag. B checked again, saw the tag and replied without editing.">
 <img src="assets/openlibrary/catalog-retries/proposed.svg" alt="Proposed workflow, untested. Link tickets for the same book and tag, agree on roles, have A make the change and B verify it, then reply to each requester."></p>
@@ -315,10 +317,10 @@ const openLibraryReports = {
 </ol>
 </div>
 </section>
-<section>
+<section class="case-report case-conclusion">
 <h2>What should businesses measure?</h2>
 <div>
-<p><strong>One correct edit hid the cost of two investigations.</strong> To see what it costs to solve one problem, count tokens across all related tickets. Linking duplicates early and assigning one investigator and one reviewer could reduce that cost. The 3.56× figure includes verification and replies, so the potential savings still need a separate test.</p>
+<p><strong>One edit hid the cost of two investigations.</strong> Count tokens across all tickets for the same issue. Linking duplicates early and assigning one investigator and one reviewer could cut repeated work. The 3.56× total includes verification and replies, so actual savings need a separate test.</p>
 </div>
 </section>
 `
@@ -369,10 +371,10 @@ const openLibraryReports = {
 </ol>
 </div>
 </section>
-<section>
+<section class="case-report case-conclusion">
 <h2>How much autonomy should businesses give agents?</h2>
 <div>
-<p><strong>Which actions must the workflow control?</strong> Given the same evidence in the same order, the editor didn’t always wait. Let the agent propose a date. The workflow should block submission until all required checks pass and conflicts are resolved.</p>
+<p><strong>Which actions must the workflow control?</strong> The same evidence arrived in the same order, yet the editor didn’t always wait. Let the agent propose a date. When verification is required, the workflow must block submission until checks pass and conflicts are resolved.</p>
 </div>
 </section>
 `

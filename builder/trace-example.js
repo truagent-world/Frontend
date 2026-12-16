@@ -33,7 +33,7 @@
   let picker, takeaways, selectedTakeaway;
   const runLabels = new Map();
   function syncTrial() {
-    if (study !== 'consistency') return;
+    if (!['consistency','handoff','catalog-retries','uncertainty'].includes(study)) return;
     const doc = document.querySelector('#example iframe')?.contentDocument;
     doc?.dispatchEvent(new CustomEvent('inspect-trial',{detail:picker.value}));
   }
@@ -612,8 +612,10 @@
           const peer = grouped && runs.find(id=>groupOf(id)===groupOf(run));
           if (!runs.includes(run)) return switchRun(peer || takeaway.preferredRun || runs[0],'.takeaway-row[aria-expanded=true]',takeaway);
           expanded = current !== takeaway || !expanded || viewport.manual || !!selected;
+          const changed = current !== takeaway;
           selectedTakeaway = current = takeaway;
           ids = current.evidence[run];
+          if (changed) updateComparison();
           choose(null);
         });
         const detail = make('span','takeaway-detail',takeaway.detail);
@@ -623,45 +625,51 @@
         left.append(row);
         return {row,detail,takeaway};
       });
-      if (!current) {
-        right.append(make('p','trace-baseline',presentation.summary[0]));
-      } else if (Object.keys(current.evidence).length > 1) {
-        const switches = make('div','takeaway-runs');
-        const tokens = current.metric === 'fullTokens';
-        if (current.trials) {
-          switches.classList.add('trial-switches');
-          right.append(make('div','trial-caption',tokens ? 'Full-run tokens' : 'Time to close'));
-        }
-        const options = Object.keys(current.evidence);
-        const peers = options.filter(id=>groupOf(id)===groupOf(run));
-        // Compare conditions within a round, or rounds for one condition.
-        const tabs = grouped && peers.length>1 ? peers : options;
-        for (const id of tabs) {
-          const trial = current.trials?.[id];
-          const tabLabel = grouped ? (peers.length > 1 ? runLabels.get(id).split(' · ')[1] : groupOf(id)) : runLabels.get(id);
-          const tab = button('takeaway-run',trial ? 'Trial '+trial.number : tabLabel,() => {
-            if (run !== id) return switchRun(id,'.takeaway-run[aria-pressed=true]');
-            expanded = true;
-            choose(null);
-          });
-          if (trial) {
-            const value = tokens ? Math.round(trial.fullTokens/1000)+'k' : trial.closeSeconds.toFixed(1)+' s';
-            tab.append(make('strong','trial-value',value));
-            tab.setAttribute('aria-label',runLabels.get(id)+' · '+value+(tokens ? ' tokens' : ''));
+      const comparison = make('div','takeaway-comparison');
+      right.append(comparison);
+      function updateComparison() {
+        comparison.replaceChildren();
+        if (!current) {
+          comparison.append(make('p','trace-baseline',presentation.summary[0]));
+        } else if (Object.keys(current.evidence).length > 1) {
+          const switches = make('div','takeaway-runs');
+          const tokens = current.metric === 'fullTokens';
+          if (current.trials) {
+            switches.classList.add('trial-switches');
+            comparison.append(make('div','trial-caption',tokens ? 'Full-run tokens' : 'Time to close'));
           }
-          tab.setAttribute('aria-pressed',String(run === id));
-          tab.setAttribute('aria-controls','timeline event-info');
-          switches.append(tab);
-        }
-        right.append(switches);
-        if (current.trials) {
-          const trial = current.trials[run];
-          const detail = tokens
-            ? trial.fullTokens.toLocaleString('en-US')+' tokens · '+trial.afterCloseTokens.toLocaleString('en-US')+' after close'
-            : trial.retries+' retries'+(presentation.pollLoop ? ' · '+presentation.pollLoop.count+' status checks' : '');
-          right.append(make('p','trial-summary','Closed in '+trial.closeSeconds.toFixed(2)+' s · '+detail));
+          const options = Object.keys(current.evidence);
+          const peers = options.filter(id=>groupOf(id)===groupOf(run));
+          // Compare conditions within a round, or rounds for one condition.
+          const tabs = grouped && peers.length>1 ? peers : options;
+          for (const id of tabs) {
+            const trial = current.trials?.[id];
+            const tabLabel = grouped ? (peers.length > 1 ? runLabels.get(id).split(' · ')[1] : groupOf(id)) : runLabels.get(id);
+            const tab = button('takeaway-run',trial ? 'Trial '+trial.number : tabLabel,() => {
+              if (run !== id) return switchRun(id,'.takeaway-run[aria-pressed=true]');
+              expanded = true;
+              choose(null);
+            });
+            if (trial) {
+              const value = tokens ? Math.round(trial.fullTokens/1000)+'k' : trial.closeSeconds.toFixed(1)+' s';
+              tab.append(make('strong','trial-value',value));
+              tab.setAttribute('aria-label',runLabels.get(id)+' · '+value+(tokens ? ' tokens' : ''));
+            }
+            tab.setAttribute('aria-pressed',String(run === id));
+            tab.setAttribute('aria-controls','timeline event-info');
+            switches.append(tab);
+          }
+          comparison.append(switches);
+          if (current.trials) {
+            const trial = current.trials[run];
+            const detail = tokens
+              ? trial.fullTokens.toLocaleString('en-US')+' tokens · '+trial.afterCloseTokens.toLocaleString('en-US')+' after close'
+              : trial.retries+' retries'+(presentation.pollLoop ? ' · '+presentation.pollLoop.count+' status checks' : '');
+            comparison.append(make('p','trial-summary','Closed in '+trial.closeSeconds.toFixed(2)+' s · '+detail));
+          }
         }
       }
+      updateComparison();
       const list = make('div','trace-events-list');
       right.append(list);
       const rows = records.map(item => {

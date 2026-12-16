@@ -20,6 +20,18 @@ const cases = {
 
 // The interactive Takeaways replace the narrative results in the web edition.
 const interactiveReports = {
+  handoff: {
+    question: 'How should we check a handoff?',
+    conclusion: '**Check the handoff against the request log.** A dry run and a rejected write can leave the same final record. The log shows what the agent actually tried.',
+  },
+  'catalog-retries': {
+    question: 'What should businesses measure?',
+    conclusion: '**One edit hid the cost of two investigations.** Count tokens across all tickets for the same issue. Linking duplicates early and assigning one investigator and one reviewer could cut repeated work. The 3.56× total includes verification and replies, so actual savings need a separate test.',
+  },
+  uncertainty: {
+    question: 'How much autonomy should businesses give agents?',
+    conclusion: '**Which actions must the workflow control?** The same evidence arrived in the same order, yet the editor didn’t always wait. Let the agent propose a date. When verification is required, the workflow must block submission until checks pass and conflicts are resolved.',
+  },
   'consistency': {
     results: 'How much did time and token use vary?',
     question: 'What should we track beyond the success rate?',
@@ -87,8 +99,11 @@ function report(id, folder) {
   if (id === 'division-of-labor') {
     paragraphs[0] = paragraphs[0].replace('used 2.23 times as many tokens.', 'used 2.24 times as many tokens by the time all six tickets closed.');
   }
+  // Show the two real-world examples before the animated experiment.
+  const examples = id === 'catalog-retries' ? paragraphs.splice(0, 2) : [];
   const introHtml = render(paragraphs.join('\n\n'), id);
   const body = [workflows[id] ? `<div class="case-workflows">\n${introHtml}\n</div>` : introHtml];
+  if (examples.length) body.unshift(`<div class="case-report case-workflows case-examples">\n${render(examples.join('\n\n'))}\n</div>`);
   const interactive = interactiveReports[id];
   for (const section of sections) {
     const [question, ...content] = section.trim().split('\n');
@@ -99,7 +114,7 @@ function report(id, folder) {
     const markdown = afterTrace ? interactive.conclusion : content.join('\n');
     const html = render(id === 'service-recovery' ? markdown.replace(/^\| V\d+ · /gm, '| ') : markdown);
     let chart = '';
-    if (body.length === 1 && charts[id]) {
+    if (section === sections[0] && charts[id]) {
       const dir = resolve(__dirname, '../assets/openlibrary', id);
       mkdirSync(dir, {recursive: true});
       for (const file of ['figure.svg', 'runs.csv', ...(workflows[id] || [])]) {
