@@ -163,6 +163,9 @@ if (!Object.hasOwn(cases, id)) {
   const example = cases[id];
   document.title = example.title + ' · TruAgent';
   get('scenario-name').textContent = example.label || example.scenario;
+  const systemDesign = id === 'team-size' || id === 'division-of-labor';
+  get('scenario-name').hidden = systemDesign;
+  get('example').classList.toggle('system-design', systemDesign);
   get('case-title').textContent = example.title;
   if (example.report) {
     showReport(example.report);
@@ -172,8 +175,10 @@ if (!Object.hasOwn(cases, id)) {
     const trace = get('case-trace');
     trace.dataset.study = id;
     trace.hidden = false;
-    get('trace-heading').textContent = 'Recorded trace';
-    get('trace-hint').textContent = 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
+    get('trace-heading').textContent = systemDesign ? 'Trace' : 'Recorded trace';
+    get('trace-hint').textContent = systemDesign
+      ? 'Ticket 4 · Merging the duplicate pages for Conspiracy of Bones. Time starts when the ticket arrived.'
+      : 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
   } else {
     showExample(example);
     const diagrams = {

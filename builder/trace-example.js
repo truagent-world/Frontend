@@ -67,6 +67,14 @@
       // Raw message bodies and context slices never leave the run directory.
       const graph = study ? null : await MessageLinks.extractMessageLinks(example.events);
       if (request.signal.aborted) return;
+      if (study === 'division-of-labor' || study === 'team-size') {
+        const count = example.presentation.agents.length;
+        const scope = picker.selectedOptions[0].dataset.template === 'c1_1generalist_1channel'
+          ? 'One agent handled all six tickets.'
+          : `The selected events show ${count} of the team's 5 agents.`;
+        document.getElementById('trace-hint').textContent =
+          `This trace follows ticket 4, the request to merge two pages for Conspiracy of Bones. ${scope} Time starts when the ticket arrived.`;
+      }
       timeline.replaceChildren();
       render(example, graph || {links:[]});
     } catch (error) {

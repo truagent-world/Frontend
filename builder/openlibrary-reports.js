@@ -5,18 +5,21 @@ const openLibraryReports = {
     label: "Open Library / System Design / Case 1 · Team size",
     title: "Do I need one agent or a team?",
     report: `
-<p><strong>Five agents finished all six tickets 9 minutes and 17 seconds sooner than one agent.</strong> By the time the last ticket closed, they had used 16.5% more tokens.</p>
-<p>Six requests arrived in three minutes. The fourth asked the team to merge two pages for <em>Conspiracy of Bones</em>.</p>
-<p><strong>Only team size changed.</strong> Group A had one generalist. Group B had five who could work in parallel. Both groups used the same catalog, channel and permissions. We ran each setup once.</p>
+<p>Six requests to maintain the Open Library catalog arrived over three minutes. Each request became a ticket. The work included checking for duplicate authors, investigating books dated 2098 and merging two pages for the same book.</p>
+<p><strong>One agent.</strong> A single generalist handled all six tickets, from checking the evidence to making changes and closing each ticket.</p>
+<p><strong>Five agents.</strong> Five generalists shared the same queue. Any free agent could claim a ticket and finish it while teammates worked on other requests.</p>
+<p>Both setups used the same catalog, communication channel and permissions. We ran each setup once.</p>
+<p><strong>Both setups completed all six tickets correctly.</strong> The team finished 9 minutes and 17 seconds sooner and used 16.5% more tokens by the time the last ticket closed.</p>
 <section>
 <h2>What did five agents speed up?</h2>
 <div>
+<p>The fourth ticket asked for a merge of two pages for <em>Conspiracy of Bones</em>. Almost all the time saved on this ticket came from starting sooner.</p>
 <table>
 <thead>
 <tr>
 <th>The fourth ticket</th>
-<th align="right">A · One agent</th>
-<th align="right">B · Five agents</th>
+<th align="right">One agent</th>
+<th align="right">Five agents</th>
 <th align="right">Time saved</th>
 </tr>
 </thead>
@@ -55,10 +58,13 @@ const openLibraryReports = {
   'division-of-labor': {
     scenario: 'Open Library',
     label: "Open Library / System Design / Case 2 · Division of labor",
-    title: "Should agents handle whole tickets or specialize?",
+    title: "Should I use generalists or specialists?",
     report: `
-<p><strong>Both teams completed all six tickets correctly. The specialists took two minutes longer and used 2.23 times as many tokens.</strong></p>
-<p>We gave each team five agents, six channels and the same six tickets. Generalists could claim and finish any ticket. Specialists had role-specific notes, channel access and permissions. Both teams needed approval for extra work. We ran each setup once.</p>
+<p>Over three minutes, two teams of five agents each received the same six requests to maintain the Open Library catalog. Each request became a ticket. The work included checking for duplicate authors, investigating books dated 2098 and merging two pages for the same book.</p>
+<p><strong>Generalists.</strong> Any of the five agents could claim a ticket, check the evidence, make the changes and close it.</p>
+<p><strong>Specialists.</strong> A contributor handled reader reports, a trainee librarian checked duplicates, an importer fixed imported records, and a maintainer investigated software issues. Only the lead librarian could approve redirects.</p>
+<p>Both teams had six communication channels and needed approval for extra work. We ran each setup once.</p>
+<p><strong>Both teams completed all six tickets correctly.</strong> The specialists took about two minutes longer and used 2.23 times as many tokens.</p>
 <section>
 <h2>Where did the handoffs add time?</h2>
 <div>
