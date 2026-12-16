@@ -557,3 +557,11 @@ footer { border-top:1px solid var(--line); padding:42px 0 58px; color:var(--mute
   .range-value { font-size:11px }
   .range-tools .range-full { padding:0 6px; font-size:12px }
 }
+
+.trace-point .point-caption {
+  position:absolute; bottom:100%; font-size:11px; line-height:15px;
+  color:#53615d; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  pointer-events:none; text-align:left;
+}
+.trace-point.takeaway-linked .point-caption { color:var(--takeaway); font-weight:550 }
+.takeaway-runs .takeaway-run { min-width:0; overflow-wrap:anywhere }

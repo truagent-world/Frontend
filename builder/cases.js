@@ -140,7 +140,7 @@ if (!Object.hasOwn(cases, id)) {
   document.title = example.title + ' · TruAgent';
   get('scenario-name').textContent = example.label || example.scenario;
   const systemDesign = id === 'team-size' || id === 'division-of-labor';
-  const hasReplay = systemDesign || id === 'consistency' || id === 'service-recovery';
+  const hasReplay = Object.hasOwn(openLibraryReports, id);
   get('example').classList.toggle('system-design', hasReplay);
   get('case-title').textContent = example.title;
   if (example.report) {
@@ -158,6 +158,19 @@ if (!Object.hasOwn(cases, id)) {
       const summary = document.createElement('summary');
       summary.textContent = systemDesign ? 'How the two teams handled all six tickets' : 'Full experiment report';
       content.before(replay);
+      if (id === 'catalog-retries') {
+        const diagrams = content.querySelector('.case-workflows p:has(img)');
+        if (diagrams) {
+          const workflow = document.createElement('div');
+          workflow.className = 'case-report case-workflows';
+          const heading = document.createElement('h2');
+          heading.textContent = 'How did the librarians divide the work?';
+          const note = document.createElement('p');
+          note.textContent = 'In Group B, both librarians checked the book independently. Librarian B checked again before saving and saw the new tag. The proposed workflow pairs one editor with one reviewer. We haven’t tested it yet.';
+          workflow.append(heading, note, diagrams);
+          replay.after(workflow);
+        }
+      }
       (conclusion || get('case-trace')).after(details);
       get('trace-link').closest('.actions').remove();
       details.append(summary, content);
@@ -176,24 +189,8 @@ if (!Object.hasOwn(cases, id)) {
     const trace = get('case-trace');
     trace.dataset.study = id;
     trace.hidden = false;
-    get('trace-heading').textContent = hasReplay ? 'Trace' : 'Recorded trace';
-    if (hasReplay) {
-      get('trace-hint').textContent = systemDesign
-        ? 'All six tickets share one clock from the start of the run.'
-        : 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
-    } else {
-      const hints = {
-        handoff: 'In pair 2, compare the rejected request with the proposal the lead librarian approved.',
-        'catalog-retries': 'In round 2 of Group B, compare when B found the tag with when A sent the update.',
-        uncertainty: 'In Group B, compare the editor’s request, the catalog write in round 2 and the contributor’s reply.'
-      };
-      get('trace-hint').textContent = hints[id] + ' The timeline starts at the first ticket message. Select an event to inspect it.';
-    }
-    const template = get('case-template');
-    if (template) {
-      template.href = 'quick-start.html?study=' + encodeURIComponent(id);
-      template.hidden = false;
-    }
+    get('trace-heading').textContent = 'Trace';
+    get('trace-hint').textContent = 'Select a takeaway to highlight its events.';
   } else {
     showExample(example);
     const diagrams = {
