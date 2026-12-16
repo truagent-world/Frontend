@@ -64,7 +64,7 @@ const openLibraryReports = {
 <p><strong>Generalists.</strong> Any of the five agents could claim a ticket, check the evidence, make the changes and close it.</p>
 <p><strong>Specialists.</strong> A contributor handled reader reports, a trainee librarian checked duplicates, an importer fixed imported records, and a maintainer investigated software issues. Only the lead librarian could approve redirects.</p>
 <p>Both teams had six communication channels and needed approval for extra work. We ran each setup once.</p>
-<p><strong>Both teams completed all six tickets correctly.</strong> The specialists took about two minutes longer and used 2.23 times as many tokens.</p>
+<p><strong>Both teams completed all six tickets correctly.</strong> The specialists took about two minutes longer and used 2.24 times as many tokens.</p>
 <section>
 <h2>Where did the handoffs add time?</h2>
 <div>

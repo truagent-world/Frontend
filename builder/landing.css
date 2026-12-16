@@ -139,6 +139,8 @@ html:has(.scenario-preview[open]) { overflow:hidden }
 .case-page { max-width:880px; padding-block:clamp(32px,5vw,72px) 92px }
 .back-link { display:inline-flex; gap:9px; align-items:center; color:var(--muted); font-size:15px }
 .back-link::before { transform:rotate(-135deg) }
+.case-page:has(.system-design) { width:min(82%,820px) }
+@media(max-width:760px){ .case-page:has(.system-design) { width:90% } }
 .case-page article,#case-missing { margin-top:clamp(36px,5vw,64px) }
 #scenario-name { font-size:16px; font-weight:550; color:#376452; margin-bottom:14px }
 .case-page h1 { font-size:clamp(36px,4.4vw,60px); line-height:1.08; letter-spacing:-.045em }

@@ -30,6 +30,12 @@
   // Use the existing example viewer for excerpts from recorded runs. The
   // index maps each report to the same run IDs as the experiment's runs.csv.
   let picker;
+  document.addEventListener('replay-run', ({detail}) => {
+    if (picker && picker.value !== detail && [...picker.options].some(o=>o.value===detail)) {
+      picker.value=detail;
+      load();
+    }
+  });
   async function selectRun(signal) {
     if (!picker) {
       const response = await fetch('viewer/examples/openlibrary/index.json', {signal});
@@ -45,12 +51,16 @@
       const saved = new URLSearchParams(location.search).get('trace');
       const selected = records.findIndex(r => r.id === saved);
       picker.selectedIndex = selected >= 0 ? selected : ({'division-of-labor':1, consistency:3, 'service-recovery':1})[study] || 0;
-      picker.addEventListener('change', load);
+      picker.addEventListener('change', () => {
+        if (study === 'consistency') {
+          const doc=document.querySelector('#example iframe').contentDocument;
+          doc.dispatchEvent(new CustomEvent('inspect-trial',{detail:picker.value}));
+        }
+        load();
+      });
       label.append(picker);
       frame.before(label);
     }
-    const params = new URLSearchParams({study, case:picker.selectedOptions[0].dataset.template, trace:picker.value});
-    document.getElementById('case-template').href = 'quick-start.html?' + params;
     return 'openlibrary/' + encodeURIComponent(picker.value);
   }
 
@@ -69,11 +79,9 @@
       if (request.signal.aborted) return;
       if (study === 'division-of-labor' || study === 'team-size') {
         const count = example.presentation.agents.length;
-        const scope = picker.selectedOptions[0].dataset.template === 'c1_1generalist_1channel'
-          ? 'One agent handled all six tickets.'
-          : `The selected events show ${count} of the team's 5 agents.`;
-        document.getElementById('trace-hint').textContent =
-          `This trace follows ticket 4, the request to merge two pages for Conspiracy of Bones. ${scope} Time starts when the ticket arrived.`;
+        const solo = picker.selectedOptions[0].dataset.template === 'c1_1generalist_1channel';
+        const scope = solo ? 'One agent' : count + ' of 5 agents shown';
+        document.getElementById('trace-hint').textContent = 'Ticket 4 · ' + scope + ' · Time from arrival';
       }
       timeline.replaceChildren();
       render(example, graph || {links:[]});

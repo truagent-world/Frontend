@@ -164,18 +164,48 @@ if (!Object.hasOwn(cases, id)) {
   document.title = example.title + ' · TruAgent';
   get('scenario-name').textContent = example.label || example.scenario;
   const systemDesign = id === 'team-size' || id === 'division-of-labor';
-  get('scenario-name').hidden = systemDesign;
-  get('example').classList.toggle('system-design', systemDesign);
+  const hasReplay = systemDesign || id === 'consistency' || id === 'service-recovery';
+  get('scenario-name').hidden = hasReplay;
+  get('example').classList.toggle('system-design', hasReplay);
   get('case-title').textContent = example.title;
   if (example.report) {
     showReport(example.report);
-    const link = get('case-template');
-    link.href = 'quick-start.html?study=' + encodeURIComponent(id);
-    link.hidden = false;
+    if (hasReplay) {
+      const content = get('case-content');
+      const replay = document.createElement('iframe');
+      replay.title = example.title;
+      replay.src = 'replay.html?id=' + id;
+      const requested = new URLSearchParams(location.search).get('trace');
+      if (!systemDesign && requested) replay.src += '&trace=' + encodeURIComponent(requested);
+      replay.style.cssText = 'display:block;width:100%;height:660px;border:0;margin-top:24px';
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = systemDesign ? 'How the two teams handled all six tickets' : 'Full experiment report';
+      summary.style.cssText = 'font-size:18px;font-weight:550;cursor:pointer';
+      content.before(replay);
+      get('case-trace').after(details);
+      get('trace-link').closest('.actions').remove();
+      details.append(summary, content);
+      replay.addEventListener('load', () => {
+        // Keep the report accessible if the replay is absent or served from a file URL.
+        const main = replay.contentDocument?.querySelector('main');
+        if (!main) {
+          details.open = true;
+          return;
+        }
+        if (!systemDesign) {
+          const active = new URL(replay.contentWindow.location.href).searchParams.get('trace');
+          if (active && /^[a-zA-Z0-9_]+$/.test(active)) document.dispatchEvent(new CustomEvent('replay-run', {detail:active}));
+        }
+        new ResizeObserver(() => {
+          replay.style.height = Math.ceil(main.getBoundingClientRect().height + 2) + 'px';
+        }).observe(main);
+      });
+    }
     const trace = get('case-trace');
     trace.dataset.study = id;
     trace.hidden = false;
-    get('trace-heading').textContent = systemDesign ? 'Trace' : 'Recorded trace';
+    get('trace-heading').textContent = hasReplay ? 'Trace' : 'Recorded trace';
     get('trace-hint').textContent = systemDesign
       ? 'Ticket 4 · Merging the duplicate pages for Conspiracy of Bones. Time starts when the ticket arrived.'
       : 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
