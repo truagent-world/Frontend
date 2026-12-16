@@ -18,8 +18,8 @@ export const studies = {
   consistency: {
     title: 'Case 3 · Repeatability',
     templates: [
-      ['c3_v0_normal', 'V0 · Normal service'],
-      ['c3_v1_archive_outage', 'V1 · Archive outage'],
+      ['c3_v0_normal', 'Normal service'],
+      ['c3_v1_archive_outage', 'Archive outage'],
     ],
   },
   handoff: {
@@ -32,11 +32,11 @@ export const studies = {
   'service-recovery': {
     title: 'Case 5 · Recovery and safe stops',
     templates: [
-      ['c5_v0_normal', 'V0 · Normal service'],
-      ['c5_v1_archive_outage', 'V1 · Archive outage'],
-      ['c5_v2_missing_evidence', 'V2 · Missing evidence'],
-      ['c5_v3_lit_only', 'V3 · Limited authority'],
-      ['c5_v4_incorrect_handoff', 'V4 · Incorrect handoff'],
+      ['c5_v0_normal', 'Normal service'],
+      ['c5_v1_archive_outage', 'Archive outage'],
+      ['c5_v2_missing_evidence', 'Missing evidence'],
+      ['c5_v3_lit_only', 'Limited authority'],
+      ['c5_v4_incorrect_handoff', 'Incorrect handoff'],
     ],
   },
   'catalog-retries': {

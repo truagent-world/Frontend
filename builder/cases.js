@@ -102,12 +102,15 @@ function showReport(html) {
   const content = get('case-content');
   content.classList.add('case-report');
   content.innerHTML = html;
+  const conclusion = content.querySelector('.case-conclusion');
+  if (conclusion) get('case-trace').after(conclusion);
   for (const table of content.querySelectorAll('table')) {
     const headers = table.tHead.rows[0].cells;
     for (const row of table.tBodies[0].rows) {
       for (const cell of row.cells) cell.dataset.column = headers[cell.cellIndex].textContent;
     }
   }
+  return conclusion;
 }
 
 function showExample(example) {
@@ -138,11 +141,10 @@ if (!Object.hasOwn(cases, id)) {
   get('scenario-name').textContent = example.label || example.scenario;
   const systemDesign = id === 'team-size' || id === 'division-of-labor';
   const hasReplay = systemDesign || id === 'consistency' || id === 'service-recovery';
-  get('scenario-name').hidden = hasReplay;
   get('example').classList.toggle('system-design', hasReplay);
   get('case-title').textContent = example.title;
   if (example.report) {
-    showReport(example.report);
+    const conclusion = showReport(example.report);
     if (hasReplay) {
       const content = get('case-content');
       const replay = document.createElement('iframe');
@@ -152,20 +154,16 @@ if (!Object.hasOwn(cases, id)) {
       if (!systemDesign && requested) replay.src += '&trace=' + encodeURIComponent(requested);
       replay.style.cssText = 'display:block;width:100%;height:660px;border:0;margin-top:24px';
       const details = document.createElement('details');
+      details.className = 'experiment-report';
       const summary = document.createElement('summary');
       summary.textContent = systemDesign ? 'How the two teams handled all six tickets' : 'Full experiment report';
-      summary.style.cssText = 'font-size:18px;font-weight:550;cursor:pointer';
       content.before(replay);
-      get('case-trace').after(details);
+      (conclusion || get('case-trace')).after(details);
       get('trace-link').closest('.actions').remove();
       details.append(summary, content);
       replay.addEventListener('load', () => {
-        // Keep the report accessible if the replay is absent or served from a file URL.
         const main = replay.contentDocument?.querySelector('main');
-        if (!main) {
-          details.open = true;
-          return;
-        }
+        if (!main) return;
         if (!systemDesign) {
           const active = new URL(replay.contentWindow.location.href).searchParams.get('trace');
           if (active && /^[a-zA-Z0-9_]+$/.test(active)) document.dispatchEvent(new CustomEvent('replay-run', {detail:active}));
@@ -181,7 +179,7 @@ if (!Object.hasOwn(cases, id)) {
     get('trace-heading').textContent = hasReplay ? 'Trace' : 'Recorded trace';
     if (hasReplay) {
       get('trace-hint').textContent = systemDesign
-        ? 'Ticket 4 · Merging the duplicate pages for Conspiracy of Bones. Time starts when the ticket arrived.'
+        ? 'All six tickets share one clock from the start of the run.'
         : 'Selected events from the original run. Time starts when the merge ticket arrived. Select an event to inspect it.';
     } else {
       const hints = {
@@ -190,11 +188,11 @@ if (!Object.hasOwn(cases, id)) {
         uncertainty: 'In Group B, compare the editor’s request, the catalog write in round 2 and the contributor’s reply.'
       };
       get('trace-hint').textContent = hints[id] + ' The timeline starts at the first ticket message. Select an event to inspect it.';
-      const template = document.createElement('a');
-      template.id = 'case-template';
-      template.textContent = 'Open scenario template';
+    }
+    const template = get('case-template');
+    if (template) {
       template.href = 'quick-start.html?study=' + encodeURIComponent(id);
-      get('trace-link').after(template);
+      template.hidden = false;
     }
   } else {
     showExample(example);
