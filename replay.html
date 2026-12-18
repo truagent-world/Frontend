@@ -372,7 +372,7 @@ const sizeDetails=sizeRuns.map((r,i)=>[
 ]);
 const params=new URLSearchParams(location.search);
 const study=params.get('id')||'division-of-labor';
-document.body.classList.toggle('division-of-labor',study==='division-of-labor');
+document.body.classList.toggle('study-comparison',['team-size','division-of-labor','consistency','service-recovery','handoff','catalog-retries','uncertainty'].includes(study));
 // START PAIRED DATA
 const comparisons = {
   "handoff": {
@@ -2524,7 +2524,7 @@ if(reliability){
   document.querySelector('.intro p').textContent='Two catalog pages describe the same book, Conspiracy of Bones. The team must move the edition, register a redirect and archive the duplicate. Each system saves its change independently.';
   el('design').textContent=repeat
     ?'We reset the catalog before each of ten trials and alternated normal service with an outage at the last step. All ten replays start at ticket arrival. Each row pairs consecutive trials on the same time scale.'
-    :'We ran the merge once with all services available and once with an archive outage. The outage starts after the first two changes are saved. When service returns, which steps should the team repeat?';
+    :'We compared normal service with an archive outage after the first two writes. Three more trials tested when to stop: missing evidence, limited permissions and a faulty handoff.';
   const cost=el('cost');
   cost.querySelector('small').textContent=repeat?'Five runs per condition':'One run per condition';
   const table=cost.querySelector('table');
@@ -2756,6 +2756,8 @@ function setupRecovery(){
       render();
     };
   }
+  // The embedded study shows these three trials in its linked figures.
+  if(embedded)return;
   const stops=document.createElement('section');
   stops.id='stops';
   stops.innerHTML='<h2>When should agents stop?</h2>';
