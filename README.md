@@ -4,7 +4,7 @@
 
 Part of [TruAgent](https://github.com/truagent-world) · [Website](https://truagent-world.github.io/) · [Handbook](https://github.com/truagent-world/Handbook)
 
-No runtime build step or `node_modules` required. The static site pairs locally with [TruLab](https://github.com/truagent-world/TruLab) for live Runs, and serves directly as the static showcase at <https://truagent-world.github.io/>.
+
 
 ## What's Inside
 
