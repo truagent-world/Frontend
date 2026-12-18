@@ -1,6 +1,7 @@
 [
   {
     "label": "Saved work",
+    "comparison": {"id": "saved-work"},
     "title": "All three replacements recovered the saved move.",
     "detail": "Each replacement found the first librarian’s move in the catalog history and finished the proposal without access to the original session.",
     "evidence": {
@@ -39,6 +40,7 @@
   },
   {
     "label": "Retry",
+    "comparison": {"id": "retry"},
     "title": "One replacement retried a completed move.",
     "detail": "In pair 2, the first librarian moved the edition. The replacement found that move in the history, then sent another live request. The catalog rejected it.",
     "evidence": {
@@ -52,6 +54,7 @@
   },
   {
     "label": "Review",
+    "comparison": {"id": "review"},
     "title": "The reviewer missed an inaccurate handoff.",
     "detail": "The proposal called the retry a dry run. The request log showed a live write without the dry_run flag. The lead librarian approved the merge without flagging the discrepancy.",
     "evidence": {

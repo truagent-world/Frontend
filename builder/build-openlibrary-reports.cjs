@@ -33,18 +33,30 @@ const interactiveReports = {
     conclusion: '**Which actions must the workflow control?** The same evidence arrived in the same order, yet the editor didn’t always wait. Let the agent propose a date. When verification is required, the workflow must block submission until checks pass and conflicts are resolved.',
   },
   'consistency': {
-    results: 'How much did time and token use vary?',
+    details: [
+      '**Setup** — Four roles worked across six channels. Each trial started from a fresh copy of the catalog.',
+      '**Timing** — The clock starts when the ticket arrives and stops at closure. The trace also shows work that continued after closure.',
+      '**Token accounting** — Full-run totals include every role. Across all ten trials, agents used 34.5% of their tokens after closure.',
+    ],
     question: 'What should we track beyond the success rate?',
     heading: 'How can we make delivery more predictable?',
     conclusion: '**All ten merges were correct, yet completion time and cost varied.** Set a limit on retries and tell agents when to wait for a recovery notice. Specify who needs to review a change and when to notify the wider team.',
   },
   'team-size': {
-    results: 'What changed across all six tickets?',
+    details: [
+      '**Queue time** — The replay shows when someone claimed ticket 4. The six-ticket comparison measures time to the first catalog check, which can happen later.',
+      '**Work time** — The clock runs from the first catalog check until the ticket closes. It includes any pauses during that interval.',
+      '**Queue checks** — An agent can try several tickets in one turn. We count the tokens for that turn once if the agent left without a ticket.',
+    ],
     question: 'How should we size the team?',
     conclusion: '**The right team size depends on how many tickets can be handled at once.** Adding agents shortened the queue. When few tickets overlapped, extra agents repeated checks and competed for the same work. Adjust team size as the arrival rate and the number of tickets that can run in parallel change.',
   },
   'service-recovery': {
-    results: 'How did the team respond to each problem?',
+    details: [
+      '**Recovery clock** — The system first restored the archive service, then sent a notice to the lead librarian. We measure recovery from the notice.',
+      '**Transfer** — The trainee inherited an edition that had already moved. The trace does not confirm whether anyone took over after the request.',
+      '**Open tickets** — Full-run token counts were 583,776 for missing evidence, 207,595 for limited authority and 104,526 for the incorrect handoff.',
+    ],
     question: 'Which decisions can agents make on their own?',
     conclusion: '**Match agent autonomy to decision authority.** Let agents resume approved work when recovery steps are clear. When records conflict or evidence is missing, define the decision rule and when a human must step in.',
   },

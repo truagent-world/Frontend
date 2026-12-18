@@ -1,6 +1,20 @@
 [
   {
     "label": "One change",
+    "comparison": {
+      "id": "one-change",
+      "tokens": {
+        "picks1214a-dup-a": 90780,
+        "picks1214a-dup-b": 394462,
+        "picks1214a-dup-c": 226433,
+        "picks1214b-dup-a": 90105,
+        "picks1214b-dup-b": 342442,
+        "picks1214b-dup-c": 276032,
+        "picks1214c-dup-a": 97659,
+        "picks1214c-dup-b": 253894,
+        "picks1214c-dup-c": 259943
+      }
+    },
     "title": "One save per run. Overlapping tickets used 3.56× the tokens.",
     "detail": "Across three rounds, one ticket averaged 92,848 tokens. Two overlapping tickets averaged 330,266. In every run only A edited the record.",
     "evidence": {
@@ -57,6 +71,7 @@
   },
   {
     "label": "Overlap",
+    "comparison": {"id": "overlap"},
     "title": "Two librarians investigated the same change.",
     "detail": "Both found the tag missing at revision 29. B checked again, saw A’s change at revision 30 and skipped the edit. In round 2, B saw the tag 5.47 seconds before A’s message.",
     "evidence": {
@@ -84,6 +99,7 @@
   },
   {
     "label": "Late request",
+    "comparison": {"id": "late-request"},
     "title": "A later ticket still prompted another check.",
     "detail": "Even after the first ticket closed, B had to find the book, verify the tag and reply. No second save was necessary.",
     "evidence": {

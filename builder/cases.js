@@ -110,7 +110,6 @@ function showReport(html) {
       for (const cell of row.cells) cell.dataset.column = headers[cell.cellIndex].textContent;
     }
   }
-  return conclusion;
 }
 
 function showExample(example) {
@@ -140,12 +139,12 @@ if (!Object.hasOwn(cases, id)) {
   document.title = example.title + ' · TruAgent';
   get('scenario-name').textContent = example.label || example.scenario;
   const systemDesign = id === 'team-size' || id === 'division-of-labor';
-  get('main').classList.toggle('division-of-labor', id === 'division-of-labor');
   const hasReplay = Object.hasOwn(openLibraryReports, id);
+  get('main').classList.toggle('study-comparison', hasReplay);
   get('example').classList.toggle('system-design', hasReplay);
   get('case-title').textContent = example.title;
   if (example.report) {
-    const conclusion = showReport(example.report);
+    showReport(example.report);
     if (hasReplay) {
       const content = get('case-content');
       const replay = document.createElement('iframe');
@@ -157,8 +156,7 @@ if (!Object.hasOwn(cases, id)) {
       const details = document.createElement('details');
       details.className = 'experiment-report';
       const summary = document.createElement('summary');
-      summary.textContent = id === 'division-of-labor' ? 'Experiment details'
-        : systemDesign ? 'How the two teams handled all six tickets' : 'Full experiment report';
+      summary.textContent = 'Experiment details';
       content.before(replay);
       if (id === 'catalog-retries') {
         const examples = content.querySelector('.case-examples');
@@ -175,8 +173,7 @@ if (!Object.hasOwn(cases, id)) {
           replay.after(workflow);
         }
       }
-      const reportAnchor = id === 'division-of-labor' ? get('case-trace') : conclusion || get('case-trace');
-      reportAnchor.after(details);
+      get('case-trace').after(details);
       get('trace-link').closest('.actions').remove();
       details.append(summary, content);
       replay.addEventListener('load', () => {
@@ -184,7 +181,7 @@ if (!Object.hasOwn(cases, id)) {
         if (!main) return;
         if (!systemDesign) {
           const active = new URL(replay.contentWindow.location.href).searchParams.get('trace');
-          if (active && /^[a-zA-Z0-9_]+$/.test(active)) document.dispatchEvent(new CustomEvent('replay-run', {detail:active}));
+          if (active && active!==requested && /^[a-zA-Z0-9_-]+$/.test(active)) document.dispatchEvent(new CustomEvent('replay-run', {detail:active}));
         }
         new ResizeObserver(() => {
           replay.style.height = Math.ceil(main.getBoundingClientRect().height + 2) + 'px';
